@@ -1,8 +1,15 @@
 # POSTUP ZALOŽENÍ PROJEKTU 
 1. otevřít android studio 
-2. Nový projekt -> Empty Views Activity 
-> **Name**: MyApp01LinearLayout 
-> **Save location**: najít svůj depozitář -> vytvořit do něj složku s názvem projektu (v mém případě: /Users/katerinakaraskova/Desktop/GitHub-KK-2-pma-2024/MyApp01LinearLayout) 
-> **Language**: kotlin 
-> **Minimum SDK**: API 24 ("Nougat"; Android 7.0) _Minimum SDK = Software development kit = devkit_
+1. Nový projekt -> Empty Views Activity 
+> 1.  **Name**: MyApp01LinearLayout 
+> 1.  **Save location**: najít svůj depozitář -> vytvořit do něj složku s názvem projektu (v mém případě: /Users/katerinakaraskova/Desktop/GitHub-KK-2-pma-2024/MyApp01LinearLayout) 
+> 1. **Language**: kotlin 
+> 1. **Minimum SDK**: API 24 ("Nougat"; Android 7.0) _Minimum SDK = Software development kit = devkit_
 # POSTUP TVORBY APLIKACE
+1. vytvoření rozložení vzhledu v aktivity_main.xml 
+> * využijeme Linear Layout 
+>> * android:layout_width="match_parent" -> definujeme tím šířku prvku, "match_parent" znamená že prvek zabere celou dostupnou šířku svého rodičovského prvku 
+>> * android:layout_height="wrap_content" -> definujeme tím výšku prvku, "wrap_content" znamená že prvek se přizpůsobí na minimální velikost potřebnou pro svůj obsah 
+>> *  android:orientation="horizontal" -> určuje jak budou prvky uspořádané v daném layoutu
+>>> "horizontal" -> prvky budou vedle sebe v jednom řádku (zleva doprava), využíváme pro řádky s formulářovými políčky ("jméno" "příjmení")
+>>>"vertical" -> prvky budou pod sebou ve sloupci, využíváme pro tlačítka vedle sebe ("odeslat" "vymazat")
