@@ -23,10 +23,7 @@
     buildFeatures {
         viewBinding true
         dataBinding false
-        compose false
-    }
-}```
-
+        compose false  }}```
 ***
 
 ## 4. Logika v MainActivity.kt
