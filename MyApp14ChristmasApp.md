@@ -7,11 +7,12 @@
 5. pokud jsme sociální maniaci, udělá nám radost že toto lze sdílet i na sítě 
 6. tlačítko na noční režim 
 # Vytvoření projektu v android studiu 
-1.	Otevřeme Android Studio a vytvoříme nový projekt s názvem MyApp14ChristmasApp
-2.	Vybereme Empty Views Activity jako výchozí šablonu
-3.	Jazyk: Kotlin
-4.	Minimální verze Androidu: API 21 (Lollipop) nebo vyšší
-5.	Klikneme na Finish a necháme projekt vygenerovat
+1. Otevřeme Android Studio a vytvoříme nový projekt s názvem MyApp14ChristmasApp
+2. Vybereme Empty Views Activity jako výchozí šablonu
+3. Jazyk: Kotlin
+4. Minimální verze Androidu: API 21 (Lollipop) nebo vyšší
+5. Klikneme na Finish a necháme projekt vygenerovat
+6. po otevření musíme změnit compileSdk na 35 
 ## activity_main.xml
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout
