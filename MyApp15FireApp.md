@@ -1,3 +1,4 @@
+
 Toto slouží jako návod k vytvoření mého semestrálního projektu.
 
 # ÚVOD
@@ -6,7 +7,6 @@ Toto slouží jako návod k vytvoření mého semestrálního projektu.
 1. přidat výjezd a upravit ho 
 2. filtrovat dle kategorie 
 3. seřazení a-z, z-a
-
 ***
 
 # NASTAVENÍ PROJEKTU 
@@ -110,10 +110,10 @@ Toto slouží jako návod k vytvoření mého semestrálního projektu.
 >>> - widget, který je flexibilnější a pokročilejší verzí GridView a ListView
 >>> - Jedná se o kontejner pro zobrazení velkých datových sad, které lze efektivně posouvat při zachování omezeného počtu zobrazení
 >>> - Widget RecyclerView můžete použít, když máte kolekce dat, jejichž prvky se za běhu mění v závislosti na síťové události nebo akci uživatele
-
-
 ***
-# POSTUP 
+
+# POSTUP
+A. VYTVOŘENÍ ENTIT
 1. vytvoření souboru Incident.kt
 @Entity(tableName = "incident_table")
 data class Incident(
@@ -140,6 +140,8 @@ data class IncidentTagCrossRef(
     val incidentId: Int,  // Odkaz na výjezd
     val tagId: Int  // Odkaz na štítek
 )
+
+B. VYTVOŘENÍ DAO SOUBORŮ
 5. vytvoření souboru IncidentDao.kt
 @Dao
 interface IncidentDao {
@@ -174,7 +176,6 @@ interface TagDao {
 @Dao
 interface IncidentTagDao {
     @Insert suspend fun insert(incidentTagCrossRef: IncidentTagCrossRef)
-
     @Query("""
         SELECT * FROM tag_table 
         INNER JOIN incident_tag_cross_ref 
@@ -183,6 +184,8 @@ interface IncidentTagDao {
     """)
     fun getTagsForIncident(incidentId: Int): Flow<List<Tag>>
 }
+
+C. VYTVOŘENÍ DATABASE INSTANCE
 9. vytvoření souboru IncidentHubDatabase.kt
 @Database(entities = [Incident::class, Category::class, Tag::class, IncidentTagCrossRef::class], version = 1)
 abstract class IncidentHubDatabase : RoomDatabase() {
@@ -206,40 +209,173 @@ object IncidentHubDatabaseInstance {
         }
     }
 }
-11. úprava activity_main.xml
-<Spinner android:id="@+id/spinnerFilterCategory" ... />
-<Button android:id="@+id/btnSortByName" ... />
-<androidx.recyclerview.widget.RecyclerView android:id="@+id/recyclerView" ... />
+
+D. VZHLED
+11.  activity_main.xml
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <!-- Spinner pro filtrování podle kategorie -->
+    <Spinner
+        android:id="@+id/spinnerFilterCategory"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_alignParentTop="true"
+        android:spinnerMode="dropdown"
+        android:layout_margin="16dp" />
+
+    <!-- Tlačítko pro řazení podle názvu -->
+    <Button
+        android:id="@+id/btnSortByName"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_toEndOf="@id/spinnerFilterCategory"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="16dp"
+        android:text="Řadit podle názvu"
+        android:backgroundTint="@color/yellow"
+        android:textColor="@color/dark_red"/>
+
+    <!-- RecyclerView pro seznam poznámek -->
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/recyclerView"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_below="@id/spinnerFilterCategory"
+        android:padding="20dp" />
+
+    <!-- FAB pro přidání nové poznámky -->
+   <com.google.android.material.floatingactionbutton.FloatingActionButton
+        android:id="@+id/fabAddNote"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_alignParentBottom="true"
+        android:layout_alignParentEnd="true"
+        android:layout_margin="16dp"
+        android:contentDescription="Přidat poznámku"
+        android:src="@drawable/icon_add"
+        app:backgroundTint="@color/dark_red"
+        app:tint="@color/yellow" />
+</RelativeLayout>
 12. vytvoření souboru dialog_add_note.xml
-<EditText android:id="@+id/editTextTitle" ... />
-<EditText android:id="@+id/editTextContent" ... />
-<Spinner android:id="@+id/spinnerCategory" ... />
+<?xml version="1.0" encoding="utf-8"?>
+
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="20dp">
+
+    <EditText
+        android:id="@+id/editTextTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="Název výjezdu" />
+
+    <EditText
+        android:id="@+id/editTextContent"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="Podrobnosti"
+        android:layout_marginTop="8dp" />
+
+    <!-- Label pro kategorii -->
+    <TextView
+        android:id="@+id/labelCategory"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Typ zásahu"
+        android:textSize="15dp"
+        android:textStyle="bold"
+        android:textColor="@color/red"
+        android:layout_marginTop="20dp" />
+
+    <!-- Spinner pro výběr jedné kategorie -->
+    <Spinner
+        android:id="@+id/spinnerCategory"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:spinnerMode="dropdown"
+        />
+</LinearLayout>
 13. vytvoření souboru item_note.xml
-<TextView android:id="@+id/note_title" ... />
-<TextView android:id="@+id/note_category" ... />
-<TextView android:id="@+id/note_content_preview" ... />
-14. úprava MainActivity.kt
-class MainActivity : AppCompatActivity() {
-    private lateinit var database: IncidentHubDatabase
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginVertical="10dp"
+    android:padding="20dp"
+    app:cardElevation="6dp"
+    app:cardBackgroundColor="@color/white">
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
 
-        database = IncidentHubDatabaseInstance.getDatabase(this)
-        loadIncidents()
-    }
+        <TextView
+            android:id="@+id/note_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Název výjezdu"
+            android:textColor="@color/dark_red"
+            android:textSize="18sp"
+            android:textStyle="bold" />
 
-    private fun loadIncidents() {
-        lifecycleScope.launch {
-            database.incidentDao().getAllIncidents().collect { incidents ->
-                ...
-            }
-        }
-    }
-}
-15. vytvoření a úprava IncidentAdapter.kt
-15.1 základ 
-class IncidentAdapter(...) : RecyclerView.Adapter<IncidentAdapter.IncidentViewHolder>() {
-    ...
-}
+        <TextView
+            android:id="@+id/note_category"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Typ výjezd"
+            android:textColor="@color/red"
+            android:textSize="12sp"
+            android:layout_marginTop="4dp" />
+
+        <TextView
+            android:id="@+id/note_content_preview"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Další informace o výjezdu a podrobnosti"
+            android:maxLines="5"
+            android:ellipsize="end"
+            android:textColor="@color/orange"
+            android:textSize="14sp"
+            android:layout_marginTop="4dp" />
+
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_gravity="right">
+
+            <!-- Ikonka pro editaci -->
+            <ImageView
+                android:id="@+id/icon_edit"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:padding="8dp"
+                android:src="@drawable/icon_edit"
+                android:contentDescription="Upravit zápis z výjezdu" />
+
+            <!-- Ikonka pro mazání -->
+            <ImageView
+                android:id="@+id/icon_delete"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:padding="8dp"
+                android:src="@drawable/icon_delete"
+                android:contentDescription="Smazat poznámku" />
+        </LinearLayout>
+
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>
