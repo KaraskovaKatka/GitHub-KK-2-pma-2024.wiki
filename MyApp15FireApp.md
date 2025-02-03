@@ -35,88 +35,113 @@ Toto slouží jako návod k vytvoření mého semestrálního projektu.
 > * Přidání room-ktx → Zajišťuje snadnější práci s Coroutines, což zlepší asynchronní operace
 > * Použití ksp("androidx.room:room-compiler:$room_version") místo kapt → Rychlejší a efektivnější generování databázového kódu
 > * KSP plugin musí být deklarován v build.gradle.kts (Project), aby se dal použít v modulech
-> * apply false znamená, že plugin je připraven k použití, ale aktivuje se pouze tam, kde ho potřebujeme (Module: app)# STRUKTURA PROJEKTU 
-
+> * apply false znamená, že plugin je připraven k použití, ale aktivuje se pouze tam, kde ho potřebujeme (Module: app)
 ***
 
-# STRUKTURA PROJEKTU 
+# STRUKTURA PROJEKTU
 - při tvoření jsem se inspirovala projektem z hodiny kde byla tato struktura
 - bohužel jsem zde zapomněla rozdělit to do složek, zde je správná verze jak by se měl projekt dělit:
-1.Entity (Incident.kt, Category.kt, Tag.kt, IncidentTagCrossRef.kt)
+1. Entity (Incident.kt, Category.kt, Tag.kt, IncidentTagCrossRef.kt)
 2. DAO (IncidentDao.kt, CategoryDao.kt, TagDao.kt, IncidentTagDao.kt)
 3. Database Instance (IncidentHubDatabase.kt, IncidentHubDatabaseInstance.kt)
+4. UI vrstva (activity_main.xml, dialog_add_note.xml, item_note.xml)
+5. hlavní kód (MainActivity.kt, IncidentAdapter.kt)
 
+## POPIS SOUBORŮ
+### ENTITY
+> **Category**
+>> - ponechala jsem stejný název
+>> - kategorie výjezdů
 
-> **Category** -> ponechala jsem stejný název 
->> kategorie výjezdů 
+> **Note**
+>> - název vyměněn za Incident
+>> - reprezentuje výjezdy hasičů
 
-> **CategoryDao** -> ponechala jsem stejný název
->> operace nad kategoriemi 
+> **Tag**
+>> - ponechala jsem stejný název
+>> - štítky pro výjezdy
 
-> **Note** -> název vyměněn za Incident 
->> reprezentuje výjezd
+> **NoteTagDao**
+>> - název vyměněn za IncidentTagDao
+>> - vazba mezi jednotlivými výjezdy a štítky
 
-> **NoteAdapter** -> název vyměněn za IncidentAdapter
->> adaptér pro RecycleView
->>> widget, který je flexibilnější a pokročilejší verzí GridView a ListView
->>> Jedná se o kontejner pro zobrazení velkých datových sad, které lze efektivně posouvat při zachování omezeného počtu zobrazení
->>> Widget RecyclerView můžete použít, když máte kolekce dat, jejichž prvky se za běhu mění v závislosti na síťové události nebo akci uživatele
+### DAO
+> **CategoryDao**
+>> - ponechala jsem stejný název
+>> - operace nad kategoriemi
 
-> **NoteDao** -> název vyměněn za IncidentDao
->> operace nad výjezdy
+> **NoteDao**
+>> - název vyměněn za IncidentDao
+>> - operace nad výjezdy
 
-> **NoteHubDatabase** -> název vyměněn za IncidentHubDatabase
->> definice databáze 
+> **TagDao**
+>> - ponechala jsem stejný název
+>> - operace nad štítky
 
-> **NoteHubDatabaseInstance** -> název vyměněn za IncidentHubDatabaseInstance
->> singleton (=jedináček - název pro návrhový vzor používaný při programování) pro získání instance (=jednotlivý, konkrétní výskyt (případ, příklad) něčeho)
+> **NoteTagCrossRef**
+>> - název vyměněn za IncidentTagCrossRef
+>> - vazební tabulka pro štítky
 
-> **NoteTagCrossRef** -> název vyměněn za IncidentTagCrossRef
->> vazební tabulka pro štítky 
+### DATABASE INSTANCE
+> **NoteHubDatabase**
+>> - název vyměněn za IncidentHubDatabase
+>> - definice databáze
 
-> **NoteTagDao** -> název vyměněn za IncidentTagDao
->> vazba mezi jednotlivými výjezdy a štítky 
+> **NoteHubDatabaseInstance**
+>> - název vyměněn za IncidentHubDatabaseInstance
+>> - singleton (=jedináček - název pro návrhový vzor používaný při programování) pro získání instance (=jednotlivý, konkrétní výskyt (případ, příklad) něčeho)
 
-> **Tag** -> ponechala jsem stejný název
->> štítky pro výjezdy 
-
-> **TagDao** -> ponechala jsem stejný název
->> operace nad štítky 
-
-> **MainActivity.kt** 
->> správa UI a interakce 
-
+### UI
 > **activity_main.xml**
->> hlavní rozhraní 
+>> - hlavní rozhraní
 
 > **dialog_add_note.xml**
->> dialog pro přidání výjezdu 
+>> - dialog pro přidání výjezdu
 
 > **item_note.xml**
->> šablona jak má vypadat poznámka z výjezdu 
+>> - šablona jak má vypadat poznámka z výjezdu
+
+### HLAVNÍ KÓD
+> **MainActivity.kt**
+>> - správa UI a interakce
+
+> **NoteAdapter** -> název vyměněn za IncidentAdapter
+>> - adaptér pro RecycleView
+>>> - widget, který je flexibilnější a pokročilejší verzí GridView a ListView
+>>> - Jedná se o kontejner pro zobrazení velkých datových sad, které lze efektivně posouvat při zachování omezeného počtu zobrazení
+>>> - Widget RecyclerView můžete použít, když máte kolekce dat, jejichž prvky se za běhu mění v závislosti na síťové události nebo akci uživatele
+
 
 ***
-
-# DATABÁZE 
-1. Incident.kt 
-> @Entity(tableName = "incident_table")
+# POSTUP 
+1. vytvoření souboru Incident.kt
+@Entity(tableName = "incident_table")
 data class Incident(
     @PrimaryKey(autoGenerate = true) val id: Int = 0,
     val title: String,
     val content: String,
-    val categoryId: Int? = null
+    val categoryId: Int? = null  // Odkaz na kategorii výjezdu
 )
->> * @Entity → Označuje, že tato třída reprezentuje tabulku v Room databázi
->> * tableName = "incident_table" → Určuje název tabulky v databázi
->> * @PrimaryKey → Definuje primární klíč tabulky
->> * autoGenerate = true → Primární klíč se automaticky generuje (SQLite sama přidělí číslo)
->> * val id: Int = 0 → ID výjezdu, výchozí hodnota je 0, ale při vložení se vygeneruje nové unikátní ID
->> * Sloupec title obsahuje název výjezdu, například: "Požár rodinného domu"
->> * Sloupec content obsahuje podrobný popis výjezdu, například: "Jednotka vyjela k požáru domu v obci XY. Požár lokalizován během 30 minut."
->> * Int? znamená, že hodnota může být null (není nutné přiřadit kategorii), například: "Požár", "Dopravní nehoda", "Technická pomoc"
-
-2. IncidentDao.kt 
-> @Dao
+2. vytvoření souboru Category.kt
+@Entity(tableName = "category_table")
+data class Category(
+    @PrimaryKey(autoGenerate = true) val id: Int = 0,
+    val name: String  // Název kategorie výjezdu
+)
+3. vytvoření souboru Tag.kt
+@Entity(tableName = "tag_table")
+data class Tag(
+    @PrimaryKey(autoGenerate = true) val id: Int = 0,
+    val name: String  // Název štítku
+)
+4. vytvoření souboru IncidentTagCrossRef.kt
+@Entity(tableName = "incident_tag_cross_ref", primaryKeys = ["incidentId", "tagId"])
+data class IncidentTagCrossRef(
+    val incidentId: Int,  // Odkaz na výjezd
+    val tagId: Int  // Odkaz na štítek
+)
+5. vytvoření souboru IncidentDao.kt
+@Dao
 interface IncidentDao {
     @Insert suspend fun insert(incident: Incident)
     @Update suspend fun update(incident: Incident)
@@ -125,73 +150,96 @@ interface IncidentDao {
     @Query("SELECT * FROM incident_table ORDER BY id DESC")
     fun getAllIncidents(): Flow<List<Incident>>
 }
+6. vytvoření souboru CategoryDao.kt
+@Dao
+interface CategoryDao {
+    @Insert suspend fun insert(category: Category)
+    @Update suspend fun update(category: Category)
+    @Delete suspend fun delete(category: Category)
 
-3. IncidentHubDatabase.kt
-> @Database(entities = [Incident::class, Category::class, Tag::class, IncidentTagCrossRef::class], version = 1)
+    @Query("SELECT * FROM category_table ORDER BY name ASC")
+    fun getAllCategories(): Flow<List<Category>>
+}
+7. vytvoření souboru TagDao.kt
+@Dao
+interface TagDao {
+    @Insert suspend fun insert(tag: Tag)
+    @Update suspend fun update(tag: Tag)
+    @Delete suspend fun delete(tag: Tag)
+
+    @Query("SELECT * FROM tag_table ORDER BY name ASC")
+    fun getAllTags(): Flow<List<Tag>>
+}
+8. vytvoření souboru IncidentTagDao.kt
+@Dao
+interface IncidentTagDao {
+    @Insert suspend fun insert(incidentTagCrossRef: IncidentTagCrossRef)
+
+    @Query("""
+        SELECT * FROM tag_table 
+        INNER JOIN incident_tag_cross_ref 
+        ON tag_table.id = incident_tag_cross_ref.tagId 
+        WHERE incident_tag_cross_ref.incidentId = :incidentId
+    """)
+    fun getTagsForIncident(incidentId: Int): Flow<List<Tag>>
+}
+9. vytvoření souboru IncidentHubDatabase.kt
+@Database(entities = [Incident::class, Category::class, Tag::class, IncidentTagCrossRef::class], version = 1)
 abstract class IncidentHubDatabase : RoomDatabase() {
     abstract fun incidentDao(): IncidentDao
     abstract fun categoryDao(): CategoryDao
     abstract fun tagDao(): TagDao
 }
+10. vytvoření souboru IncidentHubDatabaseInstance.kt
+object IncidentHubDatabaseInstance {
+    @Volatile private var INSTANCE: IncidentHubDatabase? = null
 
-# LOGIKA A UI 
-1. activity_main.xml - hlavní rozhraní 
-> <Spinner
-    android:id="@+id/spinnerFilterCategory"
-    android:layout_width="wrap_content"
-    android:layout_height="wrap_content"
-    android:layout_margin="16dp" />
-
-<Button
-    android:id="@+id/btnSortByName"
-    android:layout_width="wrap_content"
-    android:layout_height="wrap_content"
-    android:text="Řadit podle názvu"/>
-
-2. RecyclerView adaptér v IncidentAdapter.kt 
-> class IncidentAdapter(
-    private val incidents: List<Incident>,
-    private val onDeleteClick: (Incident) -> Unit,
-    private val onEditClick: (Incident) -> Unit
-) : RecyclerView.Adapter<IncidentAdapter.IncidentViewHolder>() {
-
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): IncidentViewHolder {
-        val binding = ItemNoteBinding.inflate(LayoutInflater.from(parent.context), parent, false)
-        return IncidentViewHolder(binding)
-    }
-
-    override fun getItemCount() = incidents.size
-
-    override fun onBindViewHolder(holder: IncidentViewHolder, position: Int) {
-        val incident = incidents[position]
-        holder.bind(incident)
+    fun getDatabase(context: Context): IncidentHubDatabase {
+        return INSTANCE ?: synchronized(this) {
+            val instance = Room.databaseBuilder(
+                context.applicationContext,
+                IncidentHubDatabase::class.java,
+                "incidenthub_database"
+            ).build()
+            INSTANCE = instance
+            instance
+        }
     }
 }
+11. úprava activity_main.xml
+<Spinner android:id="@+id/spinnerFilterCategory" ... />
+<Button android:id="@+id/btnSortByName" ... />
+<androidx.recyclerview.widget.RecyclerView android:id="@+id/recyclerView" ... />
+12. vytvoření souboru dialog_add_note.xml
+<EditText android:id="@+id/editTextTitle" ... />
+<EditText android:id="@+id/editTextContent" ... />
+<Spinner android:id="@+id/spinnerCategory" ... />
+13. vytvoření souboru item_note.xml
+<TextView android:id="@+id/note_title" ... />
+<TextView android:id="@+id/note_category" ... />
+<TextView android:id="@+id/note_content_preview" ... />
+14. úprava MainActivity.kt
+class MainActivity : AppCompatActivity() {
+    private lateinit var database: IncidentHubDatabase
 
-# PŘIDAT, UPRAVIT, SMAZAT 
-1. přidání výjezdu v MainActivity.kt 
-> private fun addIncidentToDatabase(title: String, content: String, categoryId: Int) {
-    lifecycleScope.launch {
-        val newIncident = Incident(title = title, content = content, categoryId = categoryId)
-        database.incidentDao().insert(newIncident)
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_main)
+
+        database = IncidentHubDatabaseInstance.getDatabase(this)
         loadIncidents()
     }
-}
 
-2. editace výjezdu v MainActivity.kt 
-> private fun editIncident(incident: Incident) {
-    val updatedIncident = incident.copy(title = "Nový název", content = "Upravený obsah")
-    lifecycleScope.launch {
-        database.incidentDao().update(updatedIncident)
-        loadIncidents()
+    private fun loadIncidents() {
+        lifecycleScope.launch {
+            database.incidentDao().getAllIncidents().collect { incidents ->
+                ...
+            }
+        }
     }
 }
-
-3. mazání výjezdu v MainActivity.kt 
-> private fun deleteIncident(incident: Incident) {
-    lifecycleScope.launch {
-        database.incidentDao().delete(incident)
-        loadIncidents()
-    }
+15. vytvoření a úprava IncidentAdapter.kt
+15.1 základ 
+class IncidentAdapter(...) : RecyclerView.Adapter<IncidentAdapter.IncidentViewHolder>() {
+    ...
 }
-# ZÁVĚR 
