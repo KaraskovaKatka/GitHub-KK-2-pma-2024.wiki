@@ -385,7 +385,6 @@ object IncidentHubDatabaseInstance {
 4. filtrování a řazení výýjezdů podle kategorie a názvu
 5. zobrazení dialogu pro přidání a editaci výjedu
 
-#### struktura
 1. proměnné
 - isNameAscending – určuje, zda se seznam výjezdů řadí abecedně vzestupně či sestupně
 - currentCategory – uchovává vybranou kategorii pro filtrování
@@ -502,3 +501,40 @@ private fun showAddIncidentDialog() {
 A. Zobrazí dialogové okno s formulářem
 B. Načte seznam kategorií a nastaví Spinner
 C. Po kliknutí na tlačítko “Přidat” se výjezd uloží do databáze
+
+5. deleteIncident() - mazání výjezdu a aktualizuje seznam
+private fun deleteIncident(incident: Incident) {
+    lifecycleScope.launch {
+        database.incidentDao().delete(incident)
+        loadIncidents()
+    }
+}
+
+6. editIncident() - editace
+private fun editIncident(incident: Incident) {
+    val dialogView = layoutInflater.inflate(R.layout.dialog_add_note, null)
+    val titleEditText = dialogView.findViewById<EditText>(R.id.editTextTitle)
+    val contentEditText = dialogView.findViewById<EditText>(R.id.editTextContent)
+    val spinnerCategory = dialogView.findViewById<Spinner>(R.id.spinnerCategory)
+
+    titleEditText.setText(incident.title)
+    contentEditText.setText(incident.content)
+
+    val dialog = AlertDialog.Builder(this)
+        .setTitle("Upravit výjezd")
+        .setView(dialogView)
+        .setPositiveButton("Uložit") { _, _ ->
+            val updatedTitle = titleEditText.text.toString()
+            val updatedContent = contentEditText.text.toString()
+
+            lifecycleScope.launch {
+                val updatedIncident = incident.copy(title = updatedTitle, content = updatedContent)
+                database.incidentDao().update(updatedIncident)
+                loadIncidents()
+            }
+        }
+        .setNegativeButton("Zrušit", null)
+        .create()
+
+    dialog.show()
+}
