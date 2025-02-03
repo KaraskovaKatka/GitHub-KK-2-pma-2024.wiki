@@ -538,3 +538,96 @@ private fun editIncident(incident: Incident) {
 
     dialog.show()
 }
+
+IncidentAdapter.kt
+- obsahuje:
+  1. Připojení k Room databázi
+  2. Zobrazení seznamu výjezdů v `RecyclerView`
+  3. Možnost mazání a úpravy výjezdů
+  4. Zobrazení kategorie výjezdu podle `categoryId`
+
+1. proměnné
+- `lifecycleScope` – umožňuje asynchronní operace (např. načítání kategorií)
+- `database` – obsahuje instanci databáze Room
+- `incidents` – seznam výjezdů, které se zobrazí v seznamu
+- `onDeleteClick` – funkce pro mazání výjezdu
+- `onEditClick` – funkce pro editaci výjezdu
+
+2. onCreateViewHolder - vytvoření ViewHolderu
+override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): IncidentViewHolder {
+    val binding = ItemNoteBinding.inflate(LayoutInflater.from(parent.context), parent, false)
+    return IncidentViewHolder(binding)
+}
+
+A. Načte XML layout (`item_note.xml`)
+B. Vytvoří novou instanci `IncidentViewHolder`
+C. Vrátí ji `RecyclerView`
+
+3. getItemCount() - počet záznamů
+override fun getItemCount() = incidents.size
+
+A. Vrátí počet výjezdů v seznamu
+
+4. onBindViewHolder() - propojení dat s UI
+override fun onBindViewHolder(holder: IncidentViewHolder, position: Int) {
+    val incident = incidents[position]
+    holder.bind(incident)
+}
+
+A. Získá výjezd na dané pozici
+B. Předá jej metodě `bind()`, která nastaví data do UI
+
+5. IncidentViewHolder - práce s jedním záznamem
+inner class IncidentViewHolder(private val binding: ItemNoteBinding) : RecyclerView.ViewHolder(binding.root) {
+
+    fun bind(incident: Incident) {
+        binding.noteTitle.text = incident.title
+        binding.noteContentPreview.text = incident.content
+
+        // Ověření, zda categoryId není null
+        val categoryId = incident.categoryId
+        if (categoryId != null) {
+            lifecycleScope.launch {
+                val category = database.categoryDao().getCategoryById(categoryId)
+                if (category != null) {
+                    binding.noteCategory.text = category.name  // Zobrazíme název kategorie
+                } else {
+                    binding.noteCategory.text = "Neznámá kategorie"
+                }
+            }
+        } else {
+            binding.noteCategory.text = "Bez kategorie"
+        }
+    }
+}
+
+A. Zobrazí **název výjezdu (`noteTitle`)**  
+B. Zobrazí **obsah výjezdu (`noteContentPreview`)**  
+C. **Načte kategorii** z databáze podle `categoryId`  
+D. Pokud kategorie neexistuje → zobrazí `"Neznámá kategorie"`  
+
+6. Ikona pro mazání výjezdu
+binding.iconDelete.setOnClickListener {
+    AlertDialog.Builder(itemView.context)
+        .setTitle("Smazat výjezd")
+        .setMessage("Opravdu chcete toto hlášení z výjezdu smazat?")
+        .setPositiveButton("Ano") { _, _ ->
+            onDeleteClick(incident)
+        }
+        .setNegativeButton("Ne", null)
+        .show()
+}
+
+A. Kliknutí na ikonu smaže výjezd  
+B. **Zobrazí dialogové okno** pro potvrzení mazání  
+C. Po kliknutí na **"Ano"** se zavolá `onDeleteClick(incident)`
+
+7. Ikona pro editaci výjezdu
+binding.iconEdit.setOnClickListener {
+    onEditClick(incident)
+}
+
+A. Kliknutí na ikonu zavolá `onEditClick(incident)`  
+B. Otevře dialog pro **úpravu výjezdu**
+
+
