@@ -1,4 +1,3 @@
-
 Toto slouží jako návod k vytvoření mého semestrálního projektu.
 
 # ÚVOD
@@ -113,7 +112,7 @@ Toto slouží jako návod k vytvoření mého semestrálního projektu.
 ***
 
 # POSTUP
-A. VYTVOŘENÍ ENTIT
+## VYTVOŘENÍ ENTIT
 1. vytvoření souboru Incident.kt
 @Entity(tableName = "incident_table")
 data class Incident(
@@ -141,7 +140,7 @@ data class IncidentTagCrossRef(
     val tagId: Int  // Odkaz na štítek
 )
 
-B. VYTVOŘENÍ DAO SOUBORŮ
+## VYTVOŘENÍ DAO SOUBORŮ
 5. vytvoření souboru IncidentDao.kt
 @Dao
 interface IncidentDao {
@@ -185,7 +184,7 @@ interface IncidentTagDao {
     fun getTagsForIncident(incidentId: Int): Flow<List<Tag>>
 }
 
-C. VYTVOŘENÍ DATABASE INSTANCE
+## VYTVOŘENÍ DATABASE INSTANCE
 9. vytvoření souboru IncidentHubDatabase.kt
 @Database(entities = [Incident::class, Category::class, Tag::class, IncidentTagCrossRef::class], version = 1)
 abstract class IncidentHubDatabase : RoomDatabase() {
@@ -210,7 +209,7 @@ object IncidentHubDatabaseInstance {
     }
 }
 
-D. VZHLED
+## VZHLED
 11.  activity_main.xml
 <?xml version="1.0" encoding="utf-8"?>
 <RelativeLayout
@@ -263,7 +262,6 @@ D. VZHLED
 </RelativeLayout>
 12. vytvoření souboru dialog_add_note.xml
 <?xml version="1.0" encoding="utf-8"?>
-
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
@@ -351,7 +349,6 @@ D. VZHLED
             android:textSize="14sp"
             android:layout_marginTop="4dp" />
 
-
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -376,6 +373,132 @@ D. VZHLED
                 android:src="@drawable/icon_delete"
                 android:contentDescription="Smazat poznámku" />
         </LinearLayout>
-
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>
+
+## PROPOJENÍ
+### MainActivity.kt
+- obsahuje:
+1. inicializaci databáze
+2. zobrazení seznamu výjezdů  pomocí RecyclerView
+3. přidání, úprava a mazání výjezdů
+4. filtrování a řazení výýjezdů podle kategorie a názvu
+5. zobrazení dialogu pro přidání a editaci výjedu
+
+#### struktura
+1. proměnné
+- isNameAscending – určuje, zda se seznam výjezdů řadí abecedně vzestupně či sestupně
+- currentCategory – uchovává vybranou kategorii pro filtrování
+- database – obsahuje instanci databáze Room
+- incidentAdapter – adaptér pro RecyclerView, který zobrazuje výjezdy
+2. onCreate - inicializace aplikace
+override fun onCreate(savedInstanceState: Bundle?) {
+    super.onCreate(savedInstanceState)
+    title = "Výjezdy"
+    binding = ActivityMainBinding.inflate(layoutInflater)
+    setContentView(binding.root)
+
+    // Inicializace databáze
+    database = IncidentHubDatabaseInstance.getDatabase(this)
+    insertDefaultCategories()
+    insertDefaultTags()
+    setupUI()
+
+    // Inicializace RecyclerView
+    binding.recyclerView.layoutManager = LinearLayoutManager(this)
+
+    binding.fabAddNote.setOnClickListener {
+        showAddIncidentDialog()
+    }
+
+    // Načtení výjezdů z databáze
+    loadIncidents()
+}
+
+A. Nastaví titulek aktivity (title = "Výjezdy")
+B. Inicializuje databázi (database = IncidentHubDatabaseInstance.getDatabase(this))
+C. Vloží výchozí kategorie a štítky (insertDefaultCategories(), insertDefaultTags())
+D. Zavolá setupUI(), která nastaví UI prvky
+E. Nastaví RecyclerView (LinearLayoutManager)
+F. Při kliknutí na tlačítko fabAddNote zobrazí dialog pro přidání výjezdu
+G. Načte data z databáze (loadIncidents())
+
+3. loadIncidents () - načtení a zobrazení výjezdů
+private fun loadIncidents() {
+    lifecycleScope.launch {
+        var incidents = if (currentCategory == "Vše") {
+            database.incidentDao().getAllIncidents().first()
+        } else {
+            val category = database.categoryDao().getCategoryByName(currentCategory)
+            if (category != null) {
+                database.incidentDao().getIncidentsByCategoryId(category.id).first()
+            } else {
+                emptyList()
+            }
+        }
+
+        // Řazení podle názvu
+        if (isNameAscending) {
+            incidents = incidents.sortedWith(compareBy { it.title?.lowercase() ?: "" })
+        } else {
+            incidents = incidents.sortedWith(compareByDescending { it.title?.lowercase() ?: "" })
+        }
+
+        // Aktualizace RecyclerView
+        incidentAdapter = IncidentAdapter(
+            incidents = incidents,
+            onDeleteClick = { incident -> deleteIncident(incident) },
+            onEditClick = { incident -> editIncident(incident) },
+            lifecycleScope = lifecycleScope,
+            database = database
+        )
+        binding.recyclerView.adapter = incidentAdapter
+    }
+}
+
+A. Načte výjezdy z databáze podle aktuálního filtru (currentCategory)
+B. Seřadí výjezdy podle názvu (isNameAscending)
+C. Předá data do RecyclerView pomocí IncidentAdapter
+
+4. showAddIncidentDialog()
+private fun showAddIncidentDialog() {
+    val dialogView = layoutInflater.inflate(R.layout.dialog_add_note, null)
+    val titleEditText = dialogView.findViewById<EditText>(R.id.editTextTitle)
+    val contentEditText = dialogView.findViewById<EditText>(R.id.editTextContent)
+    val spinnerCategory = dialogView.findViewById<Spinner>(R.id.spinnerCategory)
+
+    lifecycleScope.launch {
+        val categories = database.categoryDao().getAllCategories().first()
+        val categoryNames = categories.map { it.name }
+        val adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_item, categoryNames)
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        spinnerCategory.adapter = adapter
+    }
+
+    val title = SpannableString("Přidat výjezd")
+    title.setSpan(ForegroundColorSpan(Color.RED), 0, title.length, Spannable.SPAN_INCLUSIVE_INCLUSIVE)
+
+    val dialog = AlertDialog.Builder(this)
+        .setTitle(title)
+        .setView(dialogView)
+        .setPositiveButton("Přidat") { _, _ ->
+            val title = titleEditText.text.toString()
+            val content = contentEditText.text.toString()
+            val selectedCategory = spinnerCategory.selectedItem.toString()
+
+            lifecycleScope.launch {
+                val category = database.categoryDao().getCategoryByName(selectedCategory)
+                if (category != null) {
+                    addIncidentToDatabase(title, content, category.id)
+                }
+            }
+        }
+        .setNegativeButton("Zrušit", null)
+        .create()
+
+    dialog.show()
+}
+
+A. Zobrazí dialogové okno s formulářem
+B. Načte seznam kategorií a nastaví Spinner
+C. Po kliknutí na tlačítko “Přidat” se výjezd uloží do databáze
