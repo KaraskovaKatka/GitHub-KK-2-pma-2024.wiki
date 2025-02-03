@@ -539,7 +539,7 @@ private fun editIncident(incident: Incident) {
     dialog.show()
 }
 
-IncidentAdapter.kt
+### IncidentAdapter.kt
 - obsahuje:
   1. Připojení k Room databázi
   2. Zobrazení seznamu výjezdů v `RecyclerView`
